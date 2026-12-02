@@ -3,6 +3,7 @@ import Button from "@/components/ui/Button";
 import { useLanguage, useT } from "@/i18n/LanguageContext";
 import { useWorkshop } from "@/i18n/useLocalizedData";
 import { VENUE_TIME_ZONE } from "@/lib/cal-booking";
+import { buildWhatsAppContactUrl } from "@/lib/booking-links";
 import { formatPrice } from "@/lib/format";
 
 export interface BookingSuccessState {
@@ -51,6 +52,25 @@ export default function BookingSuccess() {
   const endDate = hasEnd && state ? new Date(state.endTime as string) : null;
   const isConfirmed = state ? state.status === undefined || state.status.toUpperCase() === "ACCEPTED" : false;
   const hasGuestRequests = Boolean(state?.guestRequests);
+  const sessionText = startDate ? [
+    startDate.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", timeZone: VENUE_TIME_ZONE }),
+    `${startDate.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: VENUE_TIME_ZONE })}${endDate ? ` – ${endDate.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: VENUE_TIME_ZONE })}` : ""}`,
+  ].join(" · ") : "";
+  const venue = state?.venue ?? workshop?.event?.venue ?? t.booking.locationText;
+  const peopleText = state?.participantCount
+    ? (hasGuestRequests ? t.booking.form.requestedPeople(state.participantCount) : t.booking.form.people(state.participantCount))
+    : "";
+  const totalText = state?.totalPrice !== undefined && state.currency
+    ? `${hasGuestRequests ? t.booking.form.estimatedTotal : t.booking.form.total}: ${formatPrice(state.totalPrice, state.currency)}`
+    : "";
+  const paymentUrl = buildWhatsAppContactUrl([
+    t.booking.paymentMessage,
+    state?.workshopTitle,
+    sessionText,
+    venue,
+    peopleText,
+    totalText,
+  ].filter(Boolean).join("\n"));
 
   return (
     <section className="page-container pb-20 pt-[200px] text-center">
@@ -63,16 +83,13 @@ export default function BookingSuccess() {
           <p className="font-sans text-h3 text-navy">{state.workshopTitle}</p>
           {startDate && (
             <p className="mt-2 font-sans text-body text-navy-soft">
-              {startDate.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", timeZone: VENUE_TIME_ZONE })}
-              {" · "}
-              {startDate.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: VENUE_TIME_ZONE })}
-              {endDate && ` – ${endDate.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: VENUE_TIME_ZONE })}`}
+              {sessionText}
             </p>
           )}
           <p className="mt-2 font-sans text-body text-navy-soft">
-            {state.venue ?? workshop?.event?.venue ?? t.booking.locationText}
+            {venue}
           </p>
-          {state.participantCount && <p className="mt-2 font-sans text-body text-navy">{hasGuestRequests ? t.booking.form.requestedPeople(state.participantCount) : t.booking.form.people(state.participantCount)}{state.totalPrice !== undefined && state.currency ? ` · ${hasGuestRequests ? t.booking.form.estimatedTotal : t.booking.form.total}: ${formatPrice(state.totalPrice, state.currency)}` : ""}</p>}
+          {(peopleText || totalText) && <p className="mt-2 font-sans text-body text-navy">{[peopleText, totalText].filter(Boolean).join(" · ")}</p>}
           <p className="mt-4 font-sans text-body text-navy-soft">{isConfirmed ? t.booking.successEmail : t.booking.pendingText}</p>
           {hasGuestRequests && <p className="mx-auto mt-4 max-w-[620px] font-sans text-body text-navy">{t.booking.guestRequestPending(state.guestRequests!)}</p>}
         </div>
@@ -80,9 +97,19 @@ export default function BookingSuccess() {
         <p className="mt-6 font-sans text-body text-navy-soft">{t.booking.successGeneric}</p>
       )}
 
-      <Button to="/workshops" arrow className="mt-8">
-        {t.booking.backToWorkshops}
-      </Button>
+      {state ? (
+        <div className="mx-auto mt-8 max-w-[560px]">
+          <h2 className="font-sans text-h3 text-navy">{t.booking.paymentNextTitle}</h2>
+          <p className="mt-3 font-sans text-body text-navy-soft">{t.booking.paymentNextText}</p>
+          <Button href={paymentUrl} target="_blank" rel="noopener noreferrer" arrow className="mt-6 max-w-full whitespace-normal">
+            {t.booking.paymentWhatsapp}
+          </Button>
+        </div>
+      ) : (
+        <Button to="/workshops" arrow className="mt-8">
+          {t.booking.backToWorkshops}
+        </Button>
+      )}
     </section>
   );
 }
