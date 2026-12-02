@@ -23,9 +23,9 @@ export const site = {
   name: "Kintessa",
   tagline: "The third place · Casablanca",
   email: "kintessa96@gmail.com",
-  phoneDisplay: "+212 625 300 857",
+  phoneDisplay: "+212 602 043 431",
   /** International number without "+" or spaces, used for wa.me links */
-  whatsappNumber: "212625300857",
+  whatsappNumber: "212602043431",
   googleReviews: {
     rating: "5.0",
     count: 86,
